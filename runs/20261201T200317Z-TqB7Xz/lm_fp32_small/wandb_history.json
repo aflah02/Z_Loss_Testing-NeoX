@@ -1,0 +1,20 @@
+{
+  "1": {
+    "train/lm_loss": 6.223397731781006,
+    "train/z_loss": 39.03840255737305,
+    "train/lm_loss_with_z_loss": 6.227301597595215,
+    "train/z_loss_scaled": 0.0039038402028381824,
+    "validation/lm_loss": 6.237107276916504,
+    "validation/lm_loss_ppl": 511.3770969828566
+  },
+  "2": {
+    "train/lm_loss": 6.270386695861816,
+    "train/z_loss": 39.0732421875,
+    "train/lm_loss_with_z_loss": 6.274293899536133,
+    "train/z_loss_scaled": 0.003907324280589819,
+    "validation/lm_loss": 6.260347366333008,
+    "validation/lm_loss_ppl": 523.4007203229218,
+    "test/lm_loss": 6.238977909088135,
+    "test/lm_loss_ppl": 512.3345907123849
+  }
+}

@@ -5,6 +5,7 @@ import json
 import math
 import os
 import sys
+import warnings
 from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
@@ -25,6 +26,60 @@ def close(actual, expected, *, tolerance=2e-5):
     ), (float(actual), float(expected))
 
 
+def check_wandb_history(emitted, eval_events, output):
+    import wandb
+    from wandb.proto import wandb_internal_pb2
+    from wandb.sdk.internal.datastore import DataStore
+
+    assert wandb.run is not None and wandb.run.offline, "Expected a local W&B run"
+    run_dir = Path(wandb.run.dir).parent
+    wandb.finish()
+    (history_file,) = run_dir.glob("*.wandb")
+    store = DataStore()
+    store.open_for_scan(str(history_file))
+    history = {}
+    try:
+        while (data := store.scan_data()) is not None:
+            record = wandb_internal_pb2.Record()
+            record.ParseFromString(data)
+            if record.HasField("history"):
+                row = {
+                    "/".join(item.nested_key) or item.key: json.loads(item.value_json)
+                    for item in record.history.item
+                }
+                history[row["_step"]] = {
+                    key: value
+                    for key, value in row.items()
+                    if key.startswith(("validation/", "test/"))
+                    or (
+                        key.startswith("train/")
+                        and "loss" in key
+                        and key != "train/loss_scale"
+                    )
+                }
+    finally:
+        store.close()
+    output.write_text(json.dumps(history, indent=2) + "\n")
+
+    expected = {
+        step: {f"train/{key}": value for key, value in values.items()}
+        for step, values in emitted.items()
+    }
+    # W&B combines writes at the same step, keeping the last value for each key.
+    for event in eval_events:
+        for key in event.keys() - {"split", "prefix", "step"}:
+            expected.setdefault(event["step"], {})[f"{event['split']}/{key}"] = event[
+                key
+            ]
+    assert history.keys() == expected.keys(), (history.keys(), expected.keys())
+    for step, values in expected.items():
+        assert history[step].keys() == values.keys(), (step, history[step], values)
+        for key, value in values.items():
+            assert math.isclose(
+                history[step][key], value, rel_tol=1e-6, abs_tol=1e-12
+            ), (step, key, history[step][key], value)
+
+
 def run(config, output):
     coefficient = config.get("z_loss", 0.0)
     reward_model = config.get("train_impl") == "rm"
@@ -32,12 +87,14 @@ def run(config, output):
     emitted = {}
     eval_events = []
     train_references = []
+    upcast_warnings = []
     real_ce = training.cross_entropy
     real_forward = training.forward_step
     real_evaluate = training.evaluate
     real_train_log = training.training_log
     real_eval_log = training.log_eval_results
     real_emit = logging.tb_wandb_log
+    real_showwarning = warnings.showwarning
     loss_keys = (
         {"lm_loss", "z_loss", "lm_loss_with_z_loss"} if coefficient else {"lm_loss"}
     )
@@ -160,11 +217,23 @@ def run(config, output):
         assert set(values) == {"lm_loss", "lm_loss_ppl"} | reward_keys, values.keys()
         close(values["lm_loss_ppl"], math.exp(values["lm_loss"]))
         eval_events.append(
-            dict(split=kwargs["chart_name"], prefix=kwargs["prefix"], **values)
+            dict(
+                split=kwargs["chart_name"],
+                prefix=kwargs["prefix"],
+                step=kwargs["iteration"],
+                **values,
+            )
         )
         return real_eval_log(**kwargs)
 
+    def check_warning(message, *args, **kwargs):
+        if "upcasts logits to FP32" in str(message):
+            upcast_warnings.append(str(message))
+        return real_showwarning(message, *args, **kwargs)
+
     with ExitStack() as stack:
+        stack.enter_context(warnings.catch_warnings())
+        warnings.filterwarnings("always", message=".*upcasts logits to FP32")
         for module, name, replacement in (
             (training, "cross_entropy", checked_ce),
             (gpt2_model, "cross_entropy", checked_ce),
@@ -173,17 +242,39 @@ def run(config, output):
             (training, "training_log", checked_train_log),
             (training, "log_eval_results", checked_eval_log),
             (logging, "tb_wandb_log", capture_scalar),
+            (warnings, "showwarning", check_warning),
         ):
             stack.enter_context(patch.object(module, name, replacement))
         encoded = base64.urlsafe_b64encode(json.dumps(config).encode()).decode()
         main(input_args=["--megatron_config", encoded])
-    if int(os.environ["RANK"]) == 0:
+    primary = int(os.environ["RANK"]) == 0
+    expect_warning = (
+        primary
+        and not reward_model
+        and config.get("fp16_lm_cross_entropy", False)
+        and coefficient != 0
+    )
+    assert len(upcast_warnings) == int(expect_warning), (
+        os.environ["RANK"],
+        upcast_warnings,
+    )
+    if primary:
         steps = config["train_iters"]
         assert sorted(emitted) == list(range(1, steps + 1)), emitted
+        tracked_keys = loss_keys | (
+            {"z_loss_scaled"} if coefficient and config["use_wandb"] else set()
+        )
         for values in emitted.values():
-            assert set(values) == loss_keys and all(
+            assert set(values) == tracked_keys and all(
                 math.isfinite(v) for v in values.values()
-            )
+            ), values
+            if "z_loss_scaled" in values:
+                assert math.isclose(
+                    values["z_loss_scaled"],
+                    coefficient * values["z_loss"],
+                    rel_tol=1e-6,
+                    abs_tol=1e-12,
+                ), values
         seen = {(event["split"], event["prefix"]) for event in eval_events}
         scheduled = set(
             range(config["eval_interval"], steps + 1, config["eval_interval"])
@@ -206,9 +297,24 @@ def run(config, output):
             if split == "valid":
                 prefixes += [f"iteration {step}" for step in scheduled]
             expected.update((name, prefix) for name in charts for prefix in prefixes)
-        assert seen == expected, (seen, expected)
+        assert seen == expected and len(eval_events) == len(expected), (
+            eval_events,
+            expected,
+        )
+        if config["use_wandb"]:
+            check_wandb_history(
+                emitted, eval_events, output.with_name("wandb_history.json")
+            )
         output.write_text(
-            json.dumps({"train": emitted, "eval": eval_events}, indent=2) + "\n"
+            json.dumps(
+                {
+                    "train": emitted,
+                    "eval": eval_events,
+                    "upcast_warnings": upcast_warnings,
+                },
+                indent=2,
+            )
+            + "\n"
         )
 
 

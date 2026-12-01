@@ -1,6 +1,6 @@
 # Z-loss training tests
 
-The [verified H100 results](RESULTS.md) include the per-case report and first-step coefficient comparisons.
+See the [latest H100 results](RESULTS.md) for the per-case report and first-step coefficient comparisons. The [reading guide](READING_GUIDE.md) traces the training code.
 
 Run the full suite from the NeoX checkout with two CUDA GPUs, Docker with the NVIDIA runtime, and the local `gpt-neox:te` image.
 
@@ -30,14 +30,18 @@ The [matrix](configs/matrix.yml) pairs each profile with `z_loss: 0.0` and `z_lo
 | Reward model | FP32, BF16, and FP16, plus FP32 tensor- and data-parallel runs |
 | Coefficient controls | Omitted, explicit zero, `0.0001`, and `0.025`. An additional BF16 reward case uses `1.0` to make the contribution visible after rounding. |
 | Validation and test | Periodic validation, final validation, and final test in every training case. Named and blended reporting also exercise validation before the first update. |
+| W&B | Offline SDK runs cover FP32 LM coefficient controls, native FP16 tensor parallelism, two-stage FP32 pipelines, BF16 reward models, and named and blended evaluation. Other configurations exercise training with W&B disabled. |
+| FP16 upcast warning | Each rank checks the training startup warning. Only rank zero should emit it, once, when native FP16 CE and Z-loss are both active in LM training. This includes two-stage pipelines. The FP16 reward case with the same flag checks that the warning is absent. |
 | Rejected configurations | Native FP16 CE with BF16, native FP16 CE with fused CE, and reward modeling with the pipeline engine must each raise their designated error. |
 
 ## Assertions and artifacts
 
 The runner calls the same `train.main` used by NeoX training. On LM microbatches it gathers the vocabulary shards and independently computes masked cross entropy and squared log-sum-exp in FP64. On reward microbatches it checks the pairwise objective and the sum of the two selected squared scores.
 
-Every optimizer step must complete and emit a finite `train/lm_loss`. With Z-loss active, the logger must also emit raw `train/z_loss` and the objective `train/lm_loss + coefficient * train/z_loss` under `train/lm_loss_with_z_loss`. The suite checks the reduced metrics against microbatch references averaged across the contributing ranks, allowing for the model's arithmetic precision. Validation and test use base loss and its perplexity. The checks inspect the actual CE coefficient passed during evaluation and the metric keys emitted by the trainer. First-step controls compare the raw metric at two coefficients using identical weights and inputs.
+Every optimizer step must complete and emit a finite `train/lm_loss`. With Z-loss active, the logger must also emit raw `train/z_loss` and the training objective `train/lm_loss_with_z_loss`. The suite checks the reduced metrics against microbatch references averaged across the contributing ranks. First-step controls compare the raw penalty at two coefficients using identical weights and inputs.
 
-The full run also executes the branch's [Z-loss numerical regression tests](../../tests/model/test_z_loss.py). They compare gradients with a dense reference, count CE collectives, check saved vocabulary-shard tensors, and exercise long FP16 masks.
+On W&B-enabled runs, the suite reads the history written by the offline SDK. It checks the logged losses at every step, including `train/z_loss_scaled = coefficient * train/z_loss` when active. The scaled value is computed in FP32 and can be visible even when the combined objective rounds to the base loss. Validation and test must report base loss and perplexity without any Z-loss metric. LM cases also inspect the coefficient passed into CE during evaluation.
 
-Each invocation saves a timestamped directory under `runs/`. Open `summary.tsv` for outcomes and final metrics. Elapsed seconds include process startup, dense reference calculations, and evaluation. Every case retains its resolved `config.yml` and trainer `run.log`. Successful training cases also save both updates and all validation and test events in `metrics.json`. Full runs save the numerical test log and JUnit XML alongside the summary. A failed case makes the runner exit nonzero.
+Full runs also execute the branch's gradient, collective, saved-tensor, masking, logging, and pipeline regression tests. [Z-loss tests](https://github.com/aflah02/gpt-neox/blob/753490db828ff1a3f923e9db3f727b151ef9330d/tests/model/test_z_loss.py) · [Fused CE tests](https://github.com/aflah02/gpt-neox/blob/753490db828ff1a3f923e9db3f727b151ef9330d/tests/model/test_fused_cross_entropy.py)
+
+Each invocation saves a timestamped directory under `runs/`. Open `summary.tsv` for outcomes, final loss values, and warning counts. A blank scaled-loss field means W&B or Z-loss was disabled. Every case retains its resolved `config.yml` and trainer `run.log`. Successful training cases save both updates, all evaluation events, and rank zero's upcast warnings in `metrics.json`. W&B-enabled cases also save the loss and evaluation history read from the SDK in `wandb_history.json`. Full runs save the pytest log and JUnit XML. A failed check makes the runner exit nonzero.

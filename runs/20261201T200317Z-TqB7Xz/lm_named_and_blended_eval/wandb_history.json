@@ -1,0 +1,32 @@
+{
+  "0": {
+    "validation/held_out/lm_loss": 6.246047019958496,
+    "validation/held_out/lm_loss_ppl": 515.9691722310174,
+    "validation/blended/lm_loss": 6.246047019958496,
+    "validation/blended/lm_loss_ppl": 515.9691722310174
+  },
+  "1": {
+    "train/lm_loss": 6.223397731781006,
+    "train/z_loss": 39.03840255737305,
+    "train/lm_loss_with_z_loss": 7.199357986450195,
+    "train/z_loss_scaled": 0.9759600758552551,
+    "validation/held_out/lm_loss": 6.262505531311035,
+    "validation/held_out/lm_loss_ppl": 524.5315252198495,
+    "validation/blended/lm_loss": 6.262505531311035,
+    "validation/blended/lm_loss_ppl": 524.5315252198495
+  },
+  "2": {
+    "train/lm_loss": 6.26959228515625,
+    "train/z_loss": 39.053672790527344,
+    "train/lm_loss_with_z_loss": 7.24593448638916,
+    "train/z_loss_scaled": 0.9763418436050415,
+    "validation/held_out/lm_loss": 6.258040428161621,
+    "validation/held_out/lm_loss_ppl": 522.1946589117154,
+    "validation/blended/lm_loss": 6.258040428161621,
+    "validation/blended/lm_loss_ppl": 522.1946589117154,
+    "test/final/lm_loss": 6.238758087158203,
+    "test/final/lm_loss_ppl": 512.2219807114111,
+    "test/blended/lm_loss": 6.238758087158203,
+    "test/blended/lm_loss_ppl": 512.2219807114111
+  }
+}

@@ -14,9 +14,10 @@ if [[ -d /checkout/.git ]]; then
 fi
 mkdir -p /tmp/.triton/autotune
 export PYTHONPATH="$work:/checkout"
+export WANDB_MODE=offline WANDB_LOCAL=1 WANDB_SILENT=true WANDB_CONSOLE=off
 if (($# == 0)); then
     python -m pytest -c tests/pytest.ini --rootdir="$work" -p no:cacheprovider \
-        -q --tb=short tests/model/test_z_loss.py \
+        -q --tb=short tests/model/test_z_loss.py tests/model/test_fused_cross_entropy.py \
         --junitxml="$Z_LOSS_RESULTS/z_loss_unit.xml" | tee "$Z_LOSS_RESULTS/z_loss_unit.log"
 fi
 python "$suite/matrix.py" "$@"

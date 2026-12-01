@@ -1,0 +1,26 @@
+{
+  "1": {
+    "train/lm_loss": 0.72265625,
+    "validation/lm_loss": 0.71484375,
+    "validation/pos_values": -0.04443359375,
+    "validation/neg_values": -0.00537109375,
+    "validation/margin": -0.0390625,
+    "validation/accuracy": 0.5,
+    "validation/lm_loss_ppl": 2.0438673030416052
+  },
+  "2": {
+    "train/lm_loss": 0.7109375,
+    "validation/lm_loss": 0.5625,
+    "validation/pos_values": 0.1923828125,
+    "validation/neg_values": -0.09375,
+    "validation/margin": 0.287109375,
+    "validation/accuracy": 1.0,
+    "validation/lm_loss_ppl": 1.7550546569602985,
+    "test/lm_loss": 0.703125,
+    "test/pos_values": -0.08935546875,
+    "test/neg_values": -0.07666015625,
+    "test/margin": -0.012451171875,
+    "test/accuracy": 0.5,
+    "test/lm_loss_ppl": 2.0200555277086965
+  }
+}

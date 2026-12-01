@@ -41,6 +41,9 @@ def cases():
             cfg["fp16"] = {"enabled": True, "loss_scale": 128}
         if cfg["precision"] == "bfloat16":
             cfg["data_types"] = {"grad_accum_dtype": "fp32"}
+        if cfg["use_wandb"]:
+            cfg["wandb_project"] = "neox-z-loss-testing"
+            cfg["wandb_run_name"] = name
         yield name, cfg, rejected.get(name)
 
 
@@ -112,9 +115,11 @@ def main():
                 "seconds",
                 "train_lm_loss",
                 "train_z_loss",
+                "train_z_loss_scaled",
                 "train_lm_loss_with_z_loss",
                 "validation_lm_loss",
                 "test_lm_loss",
+                "upcast_warnings",
             ]
         )
         for name, config, expected_error in selected:
@@ -168,7 +173,7 @@ def main():
                     code = -1
             seconds = round(time.monotonic() - start, 1)
             passed = code == 0 and metrics.is_file()
-            values = [""] * 5
+            values = [""] * 7
             if expected_error:
                 exception = expected_error.get("exception", "ValueError")
                 passed = code > 0 and any(
@@ -186,9 +191,11 @@ def main():
                 values = [
                     last["lm_loss"],
                     last.get("z_loss", ""),
+                    last.get("z_loss_scaled", ""),
                     last.get("lm_loss_with_z_loss", ""),
                     final["validation"],
                     final["test"],
+                    len(result["upcast_warnings"]),
                 ]
             status = (
                 ("EXPECTED_REJECTION" if expected_error else "PASS")
