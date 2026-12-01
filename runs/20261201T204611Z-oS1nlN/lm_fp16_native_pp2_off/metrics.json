@@ -1,0 +1,41 @@
+{
+  "train": {
+    "1": {
+      "lm_loss": 6.2919921875
+    },
+    "2": {
+      "lm_loss": 6.261327743530273
+    }
+  },
+  "eval": [
+    {
+      "split": "validation",
+      "prefix": "iteration 1",
+      "step": 1,
+      "lm_loss": 6.2822265625,
+      "lm_loss_ppl": 534.9785017800859
+    },
+    {
+      "split": "validation",
+      "prefix": "iteration 2",
+      "step": 2,
+      "lm_loss": 6.231640815734863,
+      "lm_loss_ppl": 508.58930056558864
+    },
+    {
+      "split": "validation",
+      "prefix": "the end of training for val data",
+      "step": 2,
+      "lm_loss": 6.2119140625,
+      "lm_loss_ppl": 498.65479486798404
+    },
+    {
+      "split": "test",
+      "prefix": "the end of training for test data",
+      "step": 2,
+      "lm_loss": 6.247460842132568,
+      "lm_loss_ppl": 516.6991768145889
+    }
+  ],
+  "upcast_warnings": []
+}

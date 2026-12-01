@@ -1,0 +1,18 @@
+[2026-12-01 20:56:58,581] [INFO] [real_accelerator.py:239:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+ERROR:root:[91m[FAIL][0mNeoXArgs.validate_values() lm cross entropy in fp16 only support in fp16 mode.
+Unable to import Mamba kernels. Install them from our requirements/requirements-mamba.txt,     or directly from https://github.com/state-spaces/mamba
+For s3 checkpointing, please install boto3 either using requirements/requirements-s3.txt or https://github.com/boto/boto3
+For s3 checkpointing, please install hf_transfer either using requirements/requirements-s3.txt or https://github.com/huggingface/hf_transfer
+Traceback (most recent call last):
+  File "/checkout/logs/z_loss_testing/train_checked.py", line 322, in <module>
+    run(yaml.safe_load(Path(sys.argv[1]).read_text()), Path(sys.argv[2]))
+  File "/checkout/logs/z_loss_testing/train_checked.py", line 248, in run
+    launcher_args = NeoXArgs.from_dict({**config, "user_script": "train.py"})
+  File "/tmp/z-loss-RB1iEj/megatron/neox_arguments/arguments.py", line 522, in from_dict
+    return cls(**config)
+  File "<string>", line 329, in __init__
+  File "/tmp/z-loss-RB1iEj/megatron/neox_arguments/arguments.py", line 353, in __post_init__
+    if not self.validate_values():
+  File "/tmp/z-loss-RB1iEj/megatron/neox_arguments/arguments.py", line 1688, in validate_values
+    raise ValueError(error_message)
+ValueError: [91m[FAIL][0mNeoXArgs.validate_values() lm cross entropy in fp16 only support in fp16 mode.
