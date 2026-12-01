@@ -1,0 +1,14 @@
+{
+  "1": {
+    "train/lm_loss": 6.288866996765137,
+    "validation/lm_loss": 6.2177734375,
+    "validation/lm_loss_ppl": 501.5851770267586
+  },
+  "2": {
+    "train/lm_loss": 6.281054496765137,
+    "validation/lm_loss": 6.234765529632568,
+    "validation/lm_loss_ppl": 510.18098210092074,
+    "test/lm_loss": 6.244140625,
+    "test/lm_loss_ppl": 514.9864682109551
+  }
+}

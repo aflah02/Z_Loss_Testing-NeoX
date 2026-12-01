@@ -1,0 +1,47 @@
+{
+  "train": {
+    "1": {
+      "lm_loss": 6.292598724365234,
+      "z_loss": 39.055110931396484,
+      "lm_loss_with_z_loss": 7.268976211547852
+    },
+    "2": {
+      "lm_loss": 6.26084566116333,
+      "z_loss": 39.02348327636719,
+      "lm_loss_with_z_loss": 7.236433029174805
+    }
+  },
+  "eval": [
+    {
+      "split": "validation",
+      "prefix": "iteration 1",
+      "step": 1,
+      "lm_loss": 6.28125,
+      "lm_loss_ppl": 534.4563168515505
+    },
+    {
+      "split": "validation",
+      "prefix": "iteration 2",
+      "step": 2,
+      "lm_loss": 6.231836318969727,
+      "lm_loss_ppl": 508.68874113922624
+    },
+    {
+      "split": "validation",
+      "prefix": "the end of training for val data",
+      "step": 2,
+      "lm_loss": 6.211328506469727,
+      "lm_loss_ppl": 498.36289001748764
+    },
+    {
+      "split": "test",
+      "prefix": "the end of training for test data",
+      "step": 2,
+      "lm_loss": 6.2470703125,
+      "lm_loss_ppl": 516.497429871563
+    }
+  ],
+  "upcast_warnings": [
+    "With fp16_lm_cross_entropy=True and nonzero z_loss, LM training upcasts logits to FP32 for cross entropy and Z-loss to avoid FP16 overflow. Evaluation uses FP16 cross entropy."
+  ]
+}

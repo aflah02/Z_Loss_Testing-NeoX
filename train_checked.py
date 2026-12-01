@@ -1,6 +1,5 @@
 """Run train.main and check the real microbatch losses and emitted scalars."""
 
-import base64
 import json
 import math
 import os
@@ -17,6 +16,7 @@ import yaml
 
 from megatron import logging, mpu, training
 from megatron.model import gpt2_model
+from megatron.neox_arguments import NeoXArgs
 from train import main
 
 
@@ -245,8 +245,8 @@ def run(config, output):
             (warnings, "showwarning", check_warning),
         ):
             stack.enter_context(patch.object(module, name, replacement))
-        encoded = base64.urlsafe_b64encode(json.dumps(config).encode()).decode()
-        main(input_args=["--megatron_config", encoded])
+        launcher_args = NeoXArgs.from_dict({**config, "user_script": "train.py"})
+        main(input_args=launcher_args.get_deepspeed_main_args())
     primary = int(os.environ["RANK"]) == 0
     expect_warning = (
         primary
